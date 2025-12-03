@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="/style.css" />
+                                                                                                                 <link rel="stylesheet" href="/theme.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <header>
+    <h1>Dashboard</h1>
+    <a class="btn secondary" id="logout">Logout</a>
+  </header>
+  <main>
+    <section class="dashboard">
+      <div class="dash-grid">
+        <div>
+          <div class="panel">
+            <div class="title">Watch Status</div>
+            <div class="muted">View today’s WhatsApp status playlist and earn based on your plan.</div>
+            <div class="spacer"></div>
+            <div class="bar"><div class="fill" id="barFill"></div></div>
+            <div class="spacer"></div>
+            <div class="metric"><div>Progress</div><div id="progressLabel" class="value">0%</div></div>
+            <div class="spacer"></div>
+            <div class="actions-row">
+              <button class="btn blue" id="showStatuses">Show Today’s Status</button>
+              <a class="btn green" href="/status.html">Open Viewer</a>
+            </div>
+            <div class="spacer"></div>
+            <div id="statusList" class="status-list"></div>
+          </div>
+
+          <div class="spacer"></div>
+          <div class="panel">
+            <div class="title">Withdrawal</div>
+            <label>USDT-TRC20 Address</label>
+            <input id="waddr" placeholder="T..." />
+            <label>Amount (USD)</label>
+            <input id="wamt" type="number" min="0" step="0.01" />
+            <div class="spacer"></div>
+            <button class="btn green" id="withdraw">Request Withdrawal</button>
+            <div class="spacer"></div>
+            <div class="muted">Minimum withdrawal is $20. Admin approves withdrawals.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-gradient">
+            <div class="title">Your Performance</div>
+            <div class="spacer"></div>
+            <div class="metric"><div>Today’s Earnings</div><div id="earnToday" class="value">$0.00</div></div>
+            <div class="metric"><div>Statuses Watched</div><div id="watchedLabel" class="value">0 / 0</div></div>
+            <div class="metric"><div>Your Plan</div><div id="planLabel" class="chip">None</div></div>
+            <div class="metric"><div>Subscription Status</div><div id="subLabel" class="chip">Inactive</div></div>
+          </div>
+          <div class="spacer"></div>
+          <div class="panel">
+            <div class="title">Account</div>
+            <div class="muted">Logged in as <span id="emailLabel"></span></div>
+            <div class="spacer"></div>
+            <div class="actions-row">
+              <button class="btn gray" id="verify">Verify Email</button>
+              <button class="btn blue" id="migrate">Migrate Plan</button>
+              <a class="btn green" href="/plans.html">Choose Plan</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  <footer class="footer">
+    <div class="cols">
+      <div>
+        <div class="brand">whatsappstatusviewearn</div>
+        <div class="muted">Manage your plan, watch videos, and track earnings.</div>
+      </div>
+      <div>
+        <div class="title">Navigate</div>
+        <div class="list">
+          <a href="/index.html">Home</a>
+          <a href="/plans.html">Plans</a>
+          <a href="/status.html">Status Viewer</a>
+        </div>
+      </div>
+    </div>
+    <div class="copy">© 2025 whatsappstatusviewearn</div>
+  </footer>
+  </main>
+  <script src="/app.js"></script>
+  <script src="/global.js"></script>
+  <script>
+    const u = requireAuth();
+    const p = u.planId ? getPlan(u.planId) : null;
+    const limit = p ? p.videosPerDay : 0;
+    document.getElementById('emailLabel').textContent = u.email;
+    document.getElementById('planLabel').textContent = p ? p.name : 'None';
+    document.getElementById('subLabel').textContent = (p && u.earnActive) ? 'Active' : 'Inactive';
+    document.getElementById('watchedLabel').textContent = `${u.dailyViewsUsed || 0} / ${limit}`;
+    document.getElementById('earnToday').textContent = formatUsd((u.dailyViewsUsed || 0) * ((p && u.earnActive) ? p.earnPerView : 0));
+    const pct = limit ? Math.min(100, Math.round((u.dailyViewsUsed/limit)*100)) : 0;
+    document.getElementById('progressLabel').textContent = pct + '%';
+    document.getElementById('barFill').style.width = pct + '%';
+
+    document.getElementById('verify').addEventListener('click', () => {
+      u.emailVerified = true;
+      setUser(u);
+      alert('Email verified. You can activate your plan.');
+      location.reload();
+    });
+    document.getElementById('migrate').addEventListener('click', () => {
+      if (!u.planId) { alert('Select a plan first.'); return; }
+      location.href = '/migrate.html';
+    });
+    document.getElementById('withdraw').addEventListener('click', () => {
+      const addr = document.getElementById('waddr').value.trim();
+      const amt = parseFloat(document.getElementById('wamt').value);
+      if (!addr || !amt) { alert('Fill address and amount'); return; }
+      if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr)) { alert('Invalid TRC20 address'); return; }
+      requestWithdrawal(addr, amt);
+    });
+
+    document.getElementById('showStatuses').addEventListener('click', () => {
+      if (!p) { alert('Select a plan first'); return; }
+      const list = ensureDailyPlaylist(u);
+      const container = document.getElementById('statusList');
+      container.innerHTML = '';
+      list.forEach((id, i) => {
+        const s = getStatusById(id);
+        const el = document.createElement('div');
+        el.className = 'status-item';
+        el.innerHTML = `<div class="title">Status ${i+1} of ${list.length}</div><div class="muted">${s ? s.title : 'Untitled'}</div>`;
+        container.appendChild(el);
+      });
+    });
+  </script>
+</body>
+</html>

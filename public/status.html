@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Status Viewer</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <header>
+    <h1>Status Viewer</h1>
+    <a class="btn secondary" id="logout">Logout</a>
+  </header>
+  <main>
+    <section>
+      <div id="quota" class="card"></div>
+      <div class="spacer"></div>
+      <div class="grid" id="statuses"></div>
+    </section>
+    <footer class="footer">
+      <div class="cols">
+        <div>
+          <div class="brand">whatsappstatusviewearn</div>
+          <div class="muted">Watch your daily playlist and earn per view.</div>
+        </div>
+        <div>
+          <div class="title">Navigate</div>
+          <div class="list">
+            <a href="/index.html">Home</a>
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/plans.html">Plans</a>
+          </div>
+        </div>
+      </div>
+      <div class="copy">© 2025 whatsappstatusviewearn</div>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+  <script src="/global.js"></script>
+  <script>
+    const u = requireAuth();
+    if (!u.planId) { alert('Select a plan first.'); location.href = '/plans.html'; }
+    const p = getPlan(u.planId);
+    const playlist = ensureDailyPlaylist(u);
+    function renderQuota() {
+      document.getElementById('quota').innerHTML = `
+        <div class="title">Daily Progress</div>
+        <div class="muted">${u.dailyViewsUsed}/${p.dailyViews} views used</div>
+        <div class="muted">Balance: ${formatUsd(u.walletUsd || 0)}</div>
+      `;
+    }
+    function renderStatuses() {
+      const list = document.getElementById('statuses');
+      list.innerHTML = '';
+      playlist.map(id => getStatusById(id)).forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `
+          <div class="title">${s.title}</div>
+          <video src="${s.mediaUrl}" class="video" controls preload="metadata"></video>
+          <div class="spacer"></div>
+          <button class="btn" data-status="${s.id}">${u.earnActive ? 'Watch 10s & Earn' : 'Watch 10s'}</button>
+        `;
+        list.appendChild(el);
+      });
+      list.querySelectorAll('button[data-status]').forEach(b => {
+        b.addEventListener('click', () => {
+          const card = b.closest('.card');
+          const vid = card.querySelector('video');
+          if (!vid) return;
+          if (u.dailyViewsUsed >= p.dailyViews) { alert('Daily limit reached.'); return; }
+          if (!u.earnActive) { alert('Earnings are inactive. Complete payment to activate.'); }
+          const id = b.dataset.status;
+          const today = new Date().toISOString().slice(0,10);
+          if (u.viewedToday[id] === today) { alert('Already credited for this status today.'); return; }
+          let watched = 0;
+          const handler = () => {
+            watched = vid.currentTime;
+            if (watched >= 10) {
+              vid.removeEventListener('timeupdate', handler);
+              u.viewedToday[id] = today;
+              u.dailyViewsUsed += 1;
+              if (u.earnActive) { u.walletUsd = (u.walletUsd || 0) + p.earnPerView; }
+              setUser(u);
+              renderQuota();
+              if (u.earnActive) { alert(`Credited ${formatUsd(p.earnPerView)}.`); }
+            }
+          };
+          vid.currentTime = 0;
+          vid.play();
+          vid.addEventListener('timeupdate', handler);
+        });
+      });
+    }
+    renderQuota();
+    renderStatuses();
+  </script>
+</body>
+</html>

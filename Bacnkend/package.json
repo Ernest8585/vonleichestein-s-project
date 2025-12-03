@@ -1,0 +1,13 @@
+{
+  "name": "wsve-backend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Backend API server for Whatsapp Status View Earn",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.21.0"
+  }
+}

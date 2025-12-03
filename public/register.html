@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    body.register-page { background: linear-gradient(120deg,#075e54 0%, #128c7e 50%, #25d366 100%) !important; }
+    .register-modal { max-width: 520px; margin: 0 auto; background: #ffffff; color: #0f172a; border-radius: 16px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.35); }
+    .register-modal .title { font-size: 20px; font-weight: 800; color: #0b1f1c; }
+    .register-modal .subtitle { color: #475569; }
+    .info-banner { background: linear-gradient(180deg,#eafdf4 0%, #f2fbff 100%); border: 1px solid #dbeafe; border-radius: 12px; padding: 12px 14px; }
+    .info-banner .pill { background: linear-gradient(90deg,#0ea5e9, #22c55e); color: #ffffff; }
+    .input-wrap { position: relative; }
+    .input-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; opacity: 0.6; }
+    .input-wrap input { padding-left: 40px; background: #ffffff; border: 1px solid #d9e3eb; color: #0f172a; }
+    .input-hint { font-size: 12px; color: #64748b; margin-top: 6px; }
+    .btn.full { width: 100%; border-radius: 10px; }
+  </style>
+</head>
+<body class="register-page">
+  <header>
+    <h1>Register</h1>
+    <a class="btn secondary" id="logout">Logout</a>
+  </header>
+  <main>
+    <section style="background:transparent;border:none;">
+      <div class="register-modal">
+        <div class="title">Join WhatsappStatusearn</div>
+        <div class="spacer"></div>
+        <div class="info-banner">
+          <span class="pill">Choose Your Earning Potential</span>
+          <div class="spacer"></div>
+          <div class="subtitle">Select a subscription plan after registration to start earning</div>
+        </div>
+        <div class="spacer"></div>
+        <label>Full Name</label>
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-3.866 0-7 2.239-7 5v2h14v-2c0-2.761-3.134-5-7-5z"/></svg>
+          <input id="name" placeholder="Enter your full name" />
+        </div>
+        <div class="spacer"></div>
+        <label>Email Address</label>
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 13L2 6h20l-10 7zm0 2l-10-7v10h20V8l-10 7z"/></svg>
+          <input id="email" type="email" placeholder="Enter your email" />
+        </div>
+        <div class="spacer"></div>
+        <label>Password</label>
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a5 5 0 00-5 5v3H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-2V6a5 5 0 00-5-5zm-3 8V6a3 3 0 116 0v3H9z"/></svg>
+          <input id="password" type="password" placeholder="Min 8 chars, uppercase, lowercase, number" />
+        </div>
+        <div class="input-hint">Min 8 chars, uppercase, lowercase, number</div>
+        <div class="spacer"></div>
+        <label>Confirm Password</label>
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a5 5 0 00-5 5v3H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-2V6a5 5 0 00-5-5zm-3 8V6a3 3 0 116 0v3H9z"/></svg>
+          <input id="password2" type="password" placeholder="Confirm your password" />
+        </div>
+        <div class="spacer"></div>
+        <button class="btn full" id="register">Continue to Subscription</button>
+        <div class="spacer"></div>
+        <a class="btn secondary full" href="/login.html">Already have an account? Login</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <div class="cols">
+        <div>
+          <div class="brand">whatsappstatusviewearn</div>
+          <div class="muted">Watch short status videos and earn in USDT.</div>
+        </div>
+        <div>
+          <div class="title">Navigate</div>
+          <div class="list">
+            <a href="/index.html">Home</a>
+            <a href="/plans.html">Plans</a>
+            <a href="/dashboard.html">Dashboard</a>
+          </div>
+        </div>
+      </div>
+      <div class="copy">© 2025 whatsappstatusviewearn</div>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+  <script src="/global.js"></script>
+  <script>
+    document.getElementById('register').addEventListener('click', () => {
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const password2 = document.getElementById('password2').value;
+      const strong = password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password);
+      if (!name || !email || !password || !password2) { alert('Fill all fields'); return; }
+      if (!strong) { alert('Password must be 8+ chars with upper, lower, and number'); return; }
+      if (password !== password2) { alert('Passwords do not match'); return; }
+      const user = { name, email, password, emailVerified: false, planId: null };
+      localStorage.setItem('wsve_user', JSON.stringify(user));
+      fetch('/api/user/upsert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password }) })
+        .catch(() => {})
+        .finally(() => { location.href = '/plans.html'; });
+    });
+  </script>
+</body>
+</html>

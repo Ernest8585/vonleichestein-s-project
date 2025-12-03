@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset Password</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <header>
+    <h1>Reset Password</h1>
+  </header>
+  <main>
+    <section>
+      <div class="card">
+        <label>Email</label>
+        <input id="email" type="email" placeholder="you@example.com" />
+        <div class="spacer"></div>
+        <button class="btn" id="send">Send Reset Link</button>
+        <div class="spacer"></div>
+        <div id="link" class="muted"></div>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    document.getElementById('send').addEventListener('click', () => {
+      const email = document.getElementById('email').value.trim();
+      const u = getUser();
+      if (!u || u.email !== email) { alert('Account not found for this email'); return; }
+      const token = createResetToken(email);
+      const url = location.origin + '/reset.html?token=' + token;
+      document.getElementById('link').innerHTML = `Reset link: <a class="btn secondary" href="${url}">Open Reset Page</a>`;
+      alert('Reset link generated. In production, this is emailed.');
+    });
+  </script>
+</body>
+</html>

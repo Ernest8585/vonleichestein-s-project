@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <header>
+    <h1>Complete Payment</h1>
+    <a class="btn secondary" id="logout">Logout</a>
+  </header>
+  <main>
+    <section class="dashboard" style="border:none">
+      <div class="panel">
+        <div id="info" class="card" style="background:linear-gradient(180deg,#f4fbff,#f6fff7); border-color:#dfeaf6"></div>
+        <div class="spacer"></div>
+        <div class="title">Choose Payment Method:</div>
+        <div class="spacer"></div>
+        <div class="list">
+          <button class="btn blue" id="payPaypal">Pay with PayPal<br/><span class="muted" style="color:#eaf2ff">Secure & Fast Payment</span></button>
+          <button class="btn green" id="payUsdt">Pay with USDT TRC20<br/><span class="muted" style="color:#063618">Cryptocurrency Payment</span></button>
+        </div>
+        <div class="spacer"></div>
+        <div id="benefits" class="benefits"></div>
+        <div class="spacer"></div>
+        <a class="btn secondary" href="/plans.html">Back to Plans</a>
+      </div>
+    </section>
+
+    <div class="modal-backdrop" id="backdrop"></div>
+    <div class="modal" id="modalUsdt">
+      <div class="modal-card">
+        <div class="modal-head"><div>USDT TRC20 Payment</div><button class="btn gray" id="closeUsdt">Close</button></div>
+        <div class="big-amount" id="usdtAmountBox"></div>
+        <div class="spacer"></div>
+        <div class="title">Payment Address</div>
+        <div class="input-row">
+          <input id="usdtAddr" readonly value="TM3tDBGtCokqoBBft1kwnpzcrgDsDLcNqi" />
+          <button class="btn gray" id="copyAddr">Copy</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="note">
+          <div class="title" style="color:#7c5e10">Important Instructions:</div>
+          <div>• Send EXACTLY <span id="usdtExact"></span> USDTTRC20</div>
+          <div>• Use ONLY TRC20 network (TRON)</div>
+          <div>• Payment will be confirmed automatically</div>
+          <div>• You'll be redirected when payment is received</div>
+        </div>
+        <div class="spacer"></div>
+        <div class="actions-row">
+          <button class="btn green" id="proceedUsdt">I sent the USDT</button>
+        </div>
+        <div class="spacer"></div>
+        <div id="waiting" style="display:none">
+          <div class="muted" style="color:#16a34a;font-weight:800">Waiting for payment...</div>
+          <div class="muted">Checking blockchain every 10 seconds</div>
+          <div class="spacer"></div>
+          <div class="benefits">
+            <div class="title">After Payment:</div>
+            <div>✓ Your subscription activates automatically</div>
+            <div>✓ You'll earn per status view</div>
+            <div>✓ Access to all plan features</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="modalPaypal">
+      <div class="modal-card">
+        <div class="modal-head"><div>PayPal Coming Soon</div><button class="btn gray" id="closePaypal">Close</button></div>
+        <div class="muted">PayPal integration is under development. Please use USDT for now.</div>
+      </div>
+    </div>
+    <footer class="footer">
+      <div class="cols">
+        <div>
+          <div class="brand">whatsappstatusviewearn</div>
+          <div class="muted">Use USDT (TRC‑20) to activate your plan securely.</div>
+        </div>
+        <div>
+          <div class="title">Help</div>
+          <div class="list">
+            <a href="/index.html">Payment guide</a>
+            <a href="#">Support</a>
+          </div>
+        </div>
+      </div>
+      <div class="copy">© 2025 whatsappstatusviewearn</div>
+  </footer>
+  </main>
+  <script src="/app.js"></script>
+  <script src="/global.js"></script>
+  <script>
+    const u = requireAuth();
+    const planId = localStorage.getItem('wsve_pending_plan') || localStorage.getItem('wsve_pending_migration_plan');
+    if (!planId) { location.href = '/plans.html'; }
+    const plan = getPlan(planId);
+    const info = document.getElementById('info');
+    info.innerHTML = `
+      <div class="title" style="font-size:20px">${plan.name} Plan</div>
+      <div class="muted">Earn ${formatUsd(plan.earnPerView)} per status view • One-time payment</div>
+      <div class="spacer"></div>
+      <div style="font-size:28px;font-weight:900;color:#16a34a">${formatUsd(plan.priceUsd)} USD</div>
+    `;
+    document.getElementById('benefits').innerHTML = `
+      <div class="title">Your ${plan.name} benefits:</div>
+      <div>✔ Earn ${formatUsd(plan.earnPerView)} per status view</div>
+      <div>✔ Watch up to ${plan.videosPerDay} statuses daily</div>
+      <div>✔ Minimum withdrawal: $500</div>
+      <div>✔ Priority support</div>
+      <div>✔ Lifetime platform access</div>
+    `;
+
+    const backdrop = document.getElementById('backdrop');
+    const modalUsdt = document.getElementById('modalUsdt');
+    const modalPaypal = document.getElementById('modalPaypal');
+    const open = m => { backdrop.classList.add('open'); m.classList.add('open'); };
+    const close = m => { backdrop.classList.remove('open'); m.classList.remove('open'); };
+
+    let currentPaymentId = null; let polling = null;
+    async function createPayment() {
+      const type = localStorage.getItem('wsve_pending_migration_plan') ? 'migration' : 'purchase';
+      // Primary: our backend create endpoint
+      try {
+        const r = await apiFetch('/api/payment/create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ planId, email: u.email, type }) });
+        const data = await r.json();
+        if (r.ok && !data.error && data.payment && data.payment.pay_address) {
+          const p = data.payment; currentPaymentId = p.payment_id; return p;
+        }
+      } catch {}
+      // Fallback: Vercel function
+      try {
+        const amount = plan.priceUsd;
+        const paths = ['/api/createWallet.js','/api/create-wallet.js','/api/create-wallet'];
+        let resp = null;
+        for (const p of paths) {
+          try {
+            resp = await apiFetch(p, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ planId, email: u.email, type, amount, pay_currency: 'USDTTRC20' }) });
+            if (resp && resp.ok) break;
+          } catch {}
+        }
+        if (!resp || !resp.ok) {
+          const params = new URLSearchParams({ planId, email: u.email, type, amount: String(amount), pay_currency: 'USDTTRC20' });
+          resp = await apiFetch('/api/create-wallet.js?' + params.toString(), { method:'GET' });
+        }
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        const raw = ct.includes('application/json') ? await resp.json() : await resp.text();
+        const dd = typeof raw === 'string' ? { address: raw } : raw;
+        if (!resp.ok) { alert(dd.error || 'Failed to create wallet'); return null; }
+        const pay_address = dd.pay_address || dd.address || (dd.payment && dd.payment.pay_address) || '';
+        const payment_id = dd.payment_id || (dd.payment && dd.payment.payment_id) || dd.id || null;
+        const pay_amount = dd.pay_amount || amount;
+        if (!pay_address) { alert('No address received'); return null; }
+        const p = { pay_address, payment_id, pay_amount };
+        currentPaymentId = payment_id;
+        return p;
+      } catch (e) {
+        alert('Failed to create payment'); return null;
+      }
+    }
+
+    document.getElementById('payUsdt').addEventListener('click', async () => {
+      const payment = await createPayment(); if (!payment) return;
+      const amt = payment.pay_amount || plan.priceUsd;
+      document.getElementById('usdtAmountBox').innerHTML = `<div style="font-size:44px;font-weight:900">${amt}</div><div class="muted" style="font-weight:700;letter-spacing:.5px">USDTTRC20</div>`;
+      document.getElementById('usdtExact').textContent = amt;
+      document.getElementById('usdtAddr').value = payment.pay_address || document.getElementById('usdtAddr').value;
+      open(modalUsdt);
+    });
+    document.getElementById('copyAddr').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('usdtAddr').value).then(()=>alert('Address copied'));
+    });
+    document.getElementById('closeUsdt').addEventListener('click', () => close(modalUsdt));
+    document.getElementById('proceedUsdt').addEventListener('click', () => {
+      document.getElementById('waiting').style.display = 'block';
+      if (polling) clearInterval(polling);
+      polling = setInterval(async () => {
+        if (!currentPaymentId) return;
+        const rr = await apiFetch('/api/payment/status', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ paymentId: currentPaymentId, email: u.email }) });
+        const st = await rr.json();
+        const status = st.status && (st.status.payment_status || st.status.status) || 'unknown';
+        if (['finished','confirmed'].includes(status)) {
+          clearInterval(polling);
+          if (!u.emailVerified) { alert('Verify email first on Dashboard.'); return; }
+          u.planId = planId; u.dailyViewsUsed = 0; u.earnActive = true; setUser(u);
+          localStorage.removeItem('wsve_pending_plan'); localStorage.removeItem('wsve_pending_migration_plan');
+          alert('Payment confirmed. Account activated.');
+          location.href = '/status.html';
+        }
+      }, 10000);
+    });
+
+    document.getElementById('payPaypal').addEventListener('click', () => open(modalPaypal));
+    document.getElementById('closePaypal').addEventListener('click', () => close(modalPaypal));
+  </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Migrate Plan</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <header>
+    <h1>Migrate Plan</h1>
+  </header>
+  <main>
+    <section>
+      <div class="muted">Choose a higher plan to upgrade.</div>
+      <div class="spacer"></div>
+      <div class="grid" id="plans"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    const u = requireAuth();
+    if (!u.planId) { location.href = '/plans.html'; }
+    const container = document.getElementById('plans');
+    const hp = higherPlansThan(u.planId);
+    container.innerHTML = '';
+    hp.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div class="title">${p.name}</div>
+        <div class="muted">Price: $${p.priceUsd}</div>
+        <div class="muted">Views/day: ${p.dailyViews}</div>
+        <div class="muted">Earn/view: $${p.earnPerView}</div>
+        <div class="spacer"></div>
+        <button class="btn" data-plan="${p.id}">Upgrade</button>
+      `;
+      container.appendChild(el);
+    });
+    container.querySelectorAll('button[data-plan]').forEach(b => {
+      b.addEventListener('click', () => {
+        localStorage.setItem('wsve_pending_migration_plan', b.dataset.plan);
+        location.href = '/payment.html';
+      });
+    });
+  </script>
+</body>
+</html>

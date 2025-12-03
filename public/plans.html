@@ -1,0 +1,55 @@
+                              <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose Plan</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <header>
+    <h1>Choose Plan</h1>
+    <a class="btn secondary" id="logout">Logout</a>
+  </header>
+  <main>
+    <section class="dashboard" style="border:none">
+      <div class="panel" style="background:#ffffff">
+        <div class="title" style="font-size:24px; text-align:center; background:linear-gradient(90deg,#0ea5e9,#22c55e); -webkit-background-clip:text; background-clip:text; color:transparent;">Choose Your Plan</div>
+        <div class="spacer"></div>
+        <div class="benefits" id="verifyBanner"></div>
+        <div class="spacer"></div>
+        <div class="list" id="plans"></div>
+        <div class="spacer"></div>
+        <a class="btn secondary" href="/dashboard.html">Back to Dashboard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <div class="cols">
+        <div>
+          <div class="brand">whatsappstatusviewearn</div>
+          <div class="muted">Pick the plan that matches your daily viewing goals.</div>
+        </div>
+        <div>
+          <div class="title">Navigate</div>
+          <div class="list">
+            <a href="/index.html">Home</a>
+            <a href="/register.html">Register</a>
+            <a href="/dashboard.html">Dashboard</a>
+          </div>
+        </div>
+      </div>
+      <div class="copy">© 2025 whatsappstatusviewearn</div>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+  <script src="/global.js"></script>
+  <script>
+    const u = getUser();
+    if (!u) { location.href = '/register.html'; }
+    document.getElementById('verifyBanner').innerHTML = `<span class="plan-badge">Email Verification Sent</span><div class="spacer"></div><div class="muted">Please check your email and verify your account. You can proceed to choose a plan below.</div>`;
+    renderPlans(document.getElementById('plans'));
+  </script>
+</body>
+</html>
